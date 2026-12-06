@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="2人で使えてお互いの目標達成をリアルタイムに確認できるスマホ向け共有ハビットトラッカー" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>ふたりで目標達成記録 - 共有ハビットトラッカー</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="header-brand">
+          <span class="header-logo" aria-hidden="true">✓</span>
+          <div class="header-title-wrap">
+            <div class="header-title-line">
+              <h1 class="app-title">目標達成記録</h1>
+              <span class="sync-pill is-demo" id="headerSyncPill">デモモード</span>
+            </div>
+            <p class="app-subtitle" id="headerSubtitle">自分: ユーザーA ・ 合言葉: futari-2026</p>
+          </div>
+        </div>
+        <button type="button" class="today-pill-btn" id="jumpTodayBtn" hidden>今日へ戻る</button>
+      </div>
+
+      <!-- 自分 / 相手 切り替えセグメントボタン -->
+      <div class="viewer-switch" role="group" aria-label="表示する人の切り替え">
+        <button type="button" class="viewer-btn active" id="viewSelfBtn" data-view="self" aria-pressed="true">
+          <span class="viewer-dot self-dot" aria-hidden="true"></span>
+          <span id="viewSelfBtnText">自分の記録</span>
+        </button>
+        <button type="button" class="viewer-btn" id="viewPartnerBtn" data-view="partner" aria-pressed="false">
+          <span class="viewer-dot partner-dot" aria-hidden="true"></span>
+          <span id="viewPartnerBtnText">相手の状況</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="app-main">
+      <div id="syncErrorBanner" class="sync-error-banner" role="alert" hidden></div>
+
+      <!-- タブ1: 今日の記録 -->
+      <section id="tab-today" class="tab-panel active" role="tabpanel" aria-labelledby="nav-today">
+        <div id="readOnlyBanner" class="readonly-banner" hidden>
+          <span aria-hidden="true">👀</span>
+          <span id="readOnlyBannerText">相手の記録を表示中（閲覧専用・変更できません）</span>
+        </div>
+
+        <div class="date-nav-card">
+          <button type="button" class="icon-nav-btn" id="prevDateBtn" aria-label="前日へ">
+            <span aria-hidden="true">‹</span>
+          </button>
+          <div class="date-display">
+            <div class="date-main-row">
+              <span id="selectedDateText" class="date-main-text">2026年12月6日</span>
+              <span id="selectedDateBadge" class="date-tag">今日</span>
+            </div>
+            <span id="selectedWeekdayText" class="date-sub-text">日曜日</span>
+          </div>
+          <button type="button" class="icon-nav-btn" id="nextDateBtn" aria-label="翌日へ">
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+
+        <div class="daily-summary-card">
+          <div class="summary-top">
+            <span class="summary-label" id="todaySummaryLabel">この日の達成状況</span>
+            <strong class="summary-value" id="todaySummaryValue">0 / 0 完了</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="todaySummaryBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="todayHabitList" class="habit-list" aria-live="polite"></div>
+      </section>
+
+      <!-- タブ2: グラフ・分析 -->
+      <section id="tab-analytics" class="tab-panel" role="tabpanel" aria-labelledby="nav-analytics" hidden>
+        <div class="compare-kpi-grid">
+          <div class="compare-kpi-card is-self">
+            <div class="compare-kpi-head">
+              <span class="viewer-dot self-dot" aria-hidden="true"></span>
+              <span id="kpiSelfName">自分（ユーザーA）</span>
+            </div>
+            <div class="compare-kpi-main">
+              <strong id="kpiSelfAvg">0%</strong>
+              <span>7日平均</span>
+            </div>
+            <div class="compare-kpi-sub" id="kpiSelfSub">今日 0件 ・ 累計 0回</div>
+          </div>
+
+          <div class="compare-kpi-card is-partner">
+            <div class="compare-kpi-head">
+              <span class="viewer-dot partner-dot" aria-hidden="true"></span>
+              <span id="kpiPartnerName">相手（ユーザーB）</span>
+            </div>
+            <div class="compare-kpi-main">
+              <strong id="kpiPartnerAvg">0%</strong>
+              <span>7日平均</span>
+            </div>
+            <div class="compare-kpi-sub" id="kpiPartnerSub">今日 0件 ・ 累計 0回</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header-row">
+            <div>
+              <h2 class="section-title">直近7日間の達成率比較</h2>
+              <p class="section-desc">自分と相手の毎日の進み具合を並べて比較</p>
+            </div>
+            <div class="chart-type-toggle" role="group" aria-label="グラフ形式の切り替え">
+              <button type="button" class="toggle-chip active" data-chart-type="line">折れ線</button>
+              <button type="button" class="toggle-chip" data-chart-type="bar">棒</button>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="weeklyChart"></canvas>
+            <p id="chartFallbackMsg" class="chart-fallback" hidden>
+              グラフ用ライブラリを読み込めませんでした。オンライン状態で再読み込みしてください。
+            </p>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2 class="section-title">お互いの目標達成一覧（今週・今月）</h2>
+            <p class="section-desc">自分と相手それぞれの目標進捗をまとめて確認できます</p>
+          </div>
+
+          <div class="comparison-lists-wrap">
+            <div class="person-analytics-block">
+              <div class="person-block-header is-self">
+                <span class="viewer-dot self-dot" aria-hidden="true"></span>
+                <strong id="analyticsSelfHeading">自分の目標</strong>
+              </div>
+              <div id="analyticsSelfList" class="analytics-list"></div>
+            </div>
+
+            <div class="person-analytics-block">
+              <div class="person-block-header is-partner">
+                <span class="viewer-dot partner-dot" aria-hidden="true"></span>
+                <strong id="analyticsPartnerHeading">相手の目標</strong>
+              </div>
+              <div id="analyticsPartnerList" class="analytics-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- タブ3: 目標設定・管理 -->
+      <section id="tab-manage" class="tab-panel" role="tabpanel" aria-labelledby="nav-manage" hidden>
+        <!-- 共有設定エリア -->
+        <div class="section-card">
+          <div class="section-header-row">
+            <div>
+              <h2 class="section-title">2人共有の設定</h2>
+              <p class="section-desc">同じ合言葉を設定して、AとBに分かれて使います</p>
+            </div>
+            <span class="sync-status-badge is-demo" id="settingsSyncBadge">デモモード</span>
+          </div>
+
+          <p class="sync-status-detail" id="settingsSyncDetail">
+            現在はデモモード（この端末内のみに保存）で動作中です。firebase-config.js を設定すると2人のスマホでリアルタイム同期します。
+          </p>
+
+          <div class="habit-form">
+            <div class="form-group">
+              <span class="form-label">あなたの担当（ユーザー選択）</span>
+              <div class="role-segmented" role="radiogroup" aria-label="ユーザー選択">
+                <label class="period-option">
+                  <input type="radio" name="userRole" value="userA" checked />
+                  <span>ユーザーA</span>
+                </label>
+                <label class="period-option">
+                  <input type="radio" name="userRole" value="userB" />
+                  <span>ユーザーB</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="displayNameInput" class="form-label">表示名（相手にも見える名前）</label>
+              <div class="inline-input-row">
+                <input
+                  type="text"
+                  id="displayNameInput"
+                  class="form-input"
+                  placeholder="例：なおき、ゆうこ"
+                  maxlength="20"
+                />
+                <button type="button" class="btn btn-secondary btn-inline" id="saveDisplayNameBtn">保存</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="roomIdInput" class="form-label">2人共通の合言葉（ルームID）</label>
+              <div class="inline-input-row">
+                <input
+                  type="text"
+                  id="roomIdInput"
+                  class="form-input"
+                  placeholder="例：futari-2026"
+                  maxlength="40"
+                />
+                <button type="button" class="btn btn-primary btn-inline" id="applyRoomIdBtn">適用</button>
+                <button type="button" class="btn btn-secondary btn-inline" id="copyRoomIdBtn">コピー</button>
+              </div>
+              <p class="form-hint">相手と同じ合言葉を入力すると、お互いの記録を共有できます（英数字推奨・スラッシュ不可）。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自分の目標追加・編集フォーム -->
+        <div class="section-card">
+          <h2 class="section-title" id="formHeading">自分の新しい目標を追加</h2>
+          <form id="habitForm" class="habit-form" novalidate>
+            <input type="hidden" id="editingHabitId" value="" />
+
+            <div class="form-group">
+              <label for="habitNameInput" class="form-label">目標名</label>
+              <input
+                type="text"
+                id="habitNameInput"
+                class="form-input"
+                placeholder="例：ランニング、読書、部屋の掃除"
+                maxlength="40"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <span class="form-label">期間タイプ</span>
+              <div class="period-segmented" role="radiogroup" aria-label="期間タイプ">
+                <label class="period-option">
+                  <input type="radio" name="habitPeriod" value="daily" checked />
+                  <span>毎日</span>
+                </label>
+                <label class="period-option">
+                  <input type="radio" name="habitPeriod" value="weekly" />
+                  <span>週ごと</span>
+                </label>
+                <label class="period-option">
+                  <input type="radio" name="habitPeriod" value="monthly" />
+                  <span>月ごと</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group" id="targetCountGroup" hidden>
+              <label for="targetCountInput" class="form-label" id="targetCountLabel">目標回数（週あたり）</label>
+              <div class="stepper-row">
+                <button type="button" class="stepper-btn" id="decreaseTargetBtn" aria-label="回数を減らす">−</button>
+                <input
+                  type="number"
+                  id="targetCountInput"
+                  class="form-input stepper-input"
+                  min="1"
+                  max="7"
+                  value="3"
+                />
+                <button type="button" class="stepper-btn" id="increaseTargetBtn" aria-label="回数を増やす">＋</button>
+                <span class="stepper-unit" id="targetCountUnit">回 / 週</span>
+              </div>
+              <p class="form-hint" id="targetCountHint">1〜7回の範囲で指定できます</p>
+            </div>
+
+            <p class="form-hint" id="dailyHint">「毎日」を選んだ場合は、1日1回の達成チェックになります。</p>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitHabitBtn">目標を追加する</button>
+              <button type="button" class="btn btn-ghost" id="cancelEditBtn" hidden>キャンセル</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 自分の目標一覧 -->
+        <div class="section-card">
+          <div class="section-header-row">
+            <h2 class="section-title" id="manageListHeading">登録済みの自分の目標</h2>
+            <span class="count-pill" id="manageHabitCount">0件</span>
+          </div>
+          <div id="manageHabitList" class="manage-list"></div>
+        </div>
+
+        <!-- バックアップ・サンプル削除 -->
+        <div class="section-card">
+          <div class="section-header">
+            <h2 class="section-title">データ管理・バックアップ（自分用）</h2>
+            <p class="section-desc">自分の目標と記録をファイルに保存・復元できます</p>
+          </div>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">JSON書き出し</button>
+            <button type="button" class="btn btn-secondary" id="importJsonBtn">JSON読み込み</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          </div>
+          <div class="sample-cleanup-box">
+            <button type="button" class="btn btn-danger-outline" id="deleteSamplesBtn">
+              サンプル目標を一括削除
+            </button>
+            <p class="form-hint" id="sampleStatusHint">初期サンプル目標とダミー記録をまとめて削除できます。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 下部固定タブバー -->
+    <nav class="bottom-nav" role="tablist" aria-label="メインナビゲーション">
+      <button type="button" class="nav-tab active" id="nav-today" role="tab" aria-selected="true" data-tab="today">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="nav-label">今日の記録</span>
+      </button>
+
+      <button type="button" class="nav-tab" id="nav-analytics" role="tab" aria-selected="false" data-tab="analytics">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="nav-label">グラフ・分析</span>
+      </button>
+
+      <button type="button" class="nav-tab" id="nav-manage" role="tab" aria-selected="false" data-tab="manage">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="nav-label">目標設定・管理</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle" class="modal-title">確認</h3>
+      <p id="modalMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="modalCancelBtn">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="modalConfirmBtn">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
