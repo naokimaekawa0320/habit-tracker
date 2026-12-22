@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timeline Planner</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app {
+      max-width: 540px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 0 1px var(--line);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title-btn {
+      border: 0;
+      background: transparent;
+      padding: 4px 6px;
+      margin: -4px -6px;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .title-btn:hover { background: var(--bg); }
+    .title-main { font-size: 16px; font-weight: 700; display: block; }
+    .title-sub { font-size: 11px; color: var(--muted); display: block; }
+    .actions { display: flex; gap: 6px; }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .tab {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    main {
+      flex: 1;
+      padding: 14px 16px 96px;
+    }
+    .day-heading {
+      position: sticky;
+      top: 61px;
+      z-index: 5;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 18px 0 10px;
+    }
+    .day-heading:first-child { margin-top: 0; }
+    .undecided {
+      background: #fefce8;
+      border: 1px solid #fef08a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .undecided-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .undecided-chip {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid #fde047;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      margin: 2px 4px 2px 0;
+      cursor: pointer;
+    }
+    .timeline {
+      position: relative;
+      padding-left: 68px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 56px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--line);
+    }
+    .item {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .item::before {
+      content: "";
+      position: absolute;
+      left: -16px;
+      top: 15px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .time {
+      position: absolute;
+      left: -68px;
+      top: 11px;
+      width: 48px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: right;
+    }
+    .item-text { font-size: 14px; font-weight: 600; }
+    .item-note { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+    .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+    .fab {
+      position: fixed;
+      right: max(18px, calc(50% - 250px));
+      bottom: 20px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 28px;
+      line-height: 1;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+    }
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 16px 16px 0 0;
+      padding: 18px 16px 28px;
+    }
+    .sheet h2 { margin: 0 0 12px; font-size: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .row { display: flex; gap: 8px; margin-top: 14px; }
+    .btn {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .plan-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .plan-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 88px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <button class="title-btn" id="openPlansBtn" type="button">
+        <span class="title-main" id="planTitle">計画</span>
+        <span class="title-sub" id="planMeta">タップして計画切替</span>
+      </button>
+      <div class="actions">
+        <button class="icon-btn" id="openSettingsBtn" type="button">日程</button>
+        <button class="icon-btn" id="copyBtn" type="button">コピー</button>
+      </div>
+    </header>
+    <div class="tabs" id="tabs"></div>
+    <main id="content"></main>
+  </div>
+  <button class="fab" id="addBtn" type="button" aria-label="予定を追加">＋</button>
+
+  <div class="backdrop" id="itemModal">
+    <div class="sheet">
+      <h2 id="itemModalTitle">予定を追加</h2>
+      <label for="itemDay">日付</label>
+      <select id="itemDay"></select>
+      <label for="itemTime">時間（空欄なら未定リスト）</label>
+      <input id="itemTime" type="time" />
+      <label for="itemText">内容</label>
+      <input id="itemText" type="text" placeholder="例：チェックイン" />
+      <label for="itemNote">メモ（任意）</label>
+      <textarea id="itemNote" rows="2" placeholder="持ち物やURLなど"></textarea>
+      <div class="row">
+        <button class="btn danger" id="deleteItemBtn" type="button" style="display:none;">削除</button>
+        <button class="btn" id="closeItemBtn" type="button">キャンセル</button>
+        <button class="btn primary" id="saveItemBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="settingsModal">
+    <div class="sheet">
+      <h2>計画の設定</h2>
+      <label for="cfgTitle">計画タイトル</label>
+      <input id="cfgTitle" type="text" />
+      <label for="cfgStart">開始日</label>
+      <input id="cfgStart" type="date" />
+      <label for="cfgDays">日数（1〜14日）</label>
+      <input id="cfgDays" type="number" min="1" max="14" />
+      <div class="row">
+        <button class="btn" id="closeSettingsBtn" type="button">閉じる</button>
+        <button class="btn primary" id="saveSettingsBtn" type="button">反映</button>
+      </div>
+      <div class="row">
+        <button class="btn danger" id="resetPlanBtn" type="button">この計画の予定を全消去</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="plansModal">
+    <div class="sheet">
+      <h2>計画の切り替え</h2>
+      <div id="planList"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0;" />
+      <h2 style="font-size:14px;">新しい計画を作成</h2>
+      <label for="newPlanTitle">タイトル</label>
+      <input id="newPlanTitle" type="text" placeholder="例：春の旅行" />
+      <label for="newPlanStart">開始日</label>
+      <input id="newPlanStart" type="date" />
+      <label for="newPlanDays">日数</label>
+      <input id="newPlanDays" type="number" min="1" max="14" value="3" />
+      <div class="row">
+        <button class="btn" id="closePlansBtn" type="button">閉じる</button>
+        <button class="btn primary" id="createPlanBtn" type="button">作成して開く</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "timeline_planner_plans_v1";
+    const LEGACY_KEY = "minimal_timeline_planner_v1";
+    const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+
+    const uid = () => "id_" + Math.random().toString(36).slice(2, 9);
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function seedState() {
+      const p1 = {
+        id: "plan_nye",
+        title: "年末年始の予定",
+        startDate: "2026-12-26",
+        days: 3,
+        items: [
+          { id: uid(), dayIndex: 0, time: "09:00", text: "自宅を出発", note: "" },
+          { id: uid(), dayIndex: 0, time: "14:00", text: "チェックイン", note: "" },
+          { id: uid(), dayIndex: 0, time: "", text: "道中でコーヒー買う", note: "" },
+          { id: uid(), dayIndex: 1, time: "10:30", text: "散歩・昼食", note: "" },
+          { id: uid(), dayIndex: 2, time: "11:00", text: "お土産購入", note: "" }
+        ]
+      };
+      const p2 = {
+        id: "plan_camp",
+        title: "週末キャンプ",
+        startDate: "2027-01-16",
+        days: 2,
+        items: []
+      };
+      return { activePlanId: p1.id, plans: [p1, p2] };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.plans) && parsed.plans.length) return parsed;
+        }
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy) {
+          const d = JSON.parse(legacy);
+          const p = {
+            id: uid(),
+            title: d.title || "マイプラン",
+            startDate: d.startDate || "2026-12-26",
+            days: Number(d.days) || 3,
+            items: Array.isArray(d.items) ? d.items : []
+          };
+          return { activePlanId: p.id, plans: [p] };
+        }
+      } catch (_) {}
+      return seedState();
+    }
+
+    let state = loadState();
+    let activeTab = "all"; // "all" or 0,1,2...
+    let editingItemId = null;
+    let confirmDeletePlanId = null;
+
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const currentPlan = () => state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function dayLabel(startDate, dayIndex) {
+      const d = new Date(startDate + "T00:00:00");
+      if (isNaN(d.getTime())) return `${dayIndex + 1}日目`;
+      d.setDate(d.getDate() + dayIndex);
+      return `${d.getMonth() + 1}/${d.getDate()} (${WEEK[d.getDay()]})`;
+    }
+
+    function render() {
+      const plan = currentPlan();
+      if (activeTab !== "all" && activeTab >= plan.days) activeTab = 0;
+
+      document.getElementById("planTitle").textContent = plan.title;
+      document.getElementById("planMeta").textContent =
+        `${dayLabel(plan.startDate, 0)} 〜 ${dayLabel(plan.startDate, plan.days - 1)}（${plan.days}日間）`;
+
+      const tabsEl = document.getElementById("tabs");
+      const tabButtons = [
+        `<button class="tab ${activeTab === "all" ? "active" : ""}" data-tab="all" type="button">すべて</button>`
+      ];
+      for (let i = 0; i < plan.days; i++) {
+        tabButtons.push(
+          `<button class="tab ${activeTab === i ? "active" : ""}" data-tab="${i}" type="button">${dayLabel(plan.startDate, i)}</button>`
+        );
+      }
+      tabsEl.innerHTML = tabButtons.join("");
+      tabsEl.querySelectorAll(".tab").forEach((btn) => {
+        btn.onclick = () => {
+          activeTab = btn.dataset.tab === "all" ? "all" : Number(btn.dataset.tab);
+          render();
+        };
+      });
+
+      const indices = activeTab === "all"
+        ? Array.from({ length: plan.days }, (_, i) => i)
+        : [activeTab];
+
+      const content = document.getElementById("content");
+      content.innerHTML = indices.map((idx) => {
+        const dayItems = plan.items.filter((it) => it.dayIndex === idx);
+        const undecided = dayItems.filter((it) => !it.time);
+        const timed = dayItems.filter((it) => it.time).sort((a, b) => a.time.localeCompare(b.time));
+
+        const heading = activeTab === "all"
+          ? `<div class="day-heading">${dayLabel(plan.startDate, idx)}</div>`
+          : "";
+
+        const undecidedHtml = undecided.length
+          ? `<div class="undecided"><div class="undecided-title">未定リスト（${undecided.length}）</div>${
+              undecided.map((it) => `<button class="undecided-chip" data-id="${it.id}" type="button">${esc(it.text)}</button>`).join("")
+            }</div>`
+          : "";
+
+        const timelineHtml = timed.length
+          ? `<div class="timeline">${
+              timed.map((it) => `
+                <div class="item" data-id="${it.id}">
+                  <span class="time">${esc(it.time)}</span>
+                  <div class="item-text">${esc(it.text)}</div>
+                  ${it.note ? `<div class="item-note">${esc(it.note)}</div>` : ""}
+                </div>
+              `).join("")
+            }</div>`
+          : `<div class="empty">時間ありの予定はまだありません</div>`;
+
+        return heading + undecidedHtml + timelineHtml;
+      }).join("");
+
+      content.querySelectorAll("[data-id]").forEach((el) => {
+        el.onclick = () => openItemModal(el.dataset.id);
+      });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    document.querySelectorAll(".backdrop").forEach((b) => {
+      b.onclick = (e) => { if (e.target === b) b.classList.remove("open"); };
+    });
+
+    function openItemModal(itemId = null) {
+      const plan = currentPlan();
+      editingItemId = itemId;
+      const daySelect = document.getElementById("itemDay");
+      daySelect.innerHTML = Array.from({ length: plan.days }, (_, i) =>
+        `<option value="${i}">${dayLabel(plan.startDate, i)}</option>`
+      ).join("");
+
+      const delBtn = document.getElementById("deleteItemBtn");
+      if (itemId) {
+        const it = plan.items.find((x) => x.id === itemId);
+        if (!it) return;
+        document.getElementById("itemModalTitle").textContent = "予定を編集";
+        daySelect.value = String(it.dayIndex);
+        document.getElementById("itemTime").value = it.time || "";
+        document.getElementById("itemText").value = it.text || "";
+        document.getElementById("itemNote").value = it.note || "";
+        delBtn.style.display = "block";
+      } else {
+        document.getElementById("itemModalTitle").textContent = "予定を追加";
+        daySelect.value = String(activeTab === "all" ? 0 : activeTab);
+        document.getElementById("itemTime").value = "";
+        document.getElementById("itemText").value = "";
+        document.getElementById("itemNote").value = "";
+        delBtn.style.display = "none";
+      }
+      openModal("itemModal");
+      document.getElementById("itemText").focus();
+    }
+
+    document.getElementById("addBtn").onclick = () => openItemModal(null);
+    document.getElementById("closeItemBtn").onclick = () => closeModal("itemModal");
+
+    document.getElementById("saveItemBtn").onclick = () => {
+      const plan = currentPlan();
+      const text = document.getElementById("itemText").value.trim();
+      if (!text) return showToast("内容を入力してください");
+      const payload = {
+        dayIndex: Number(document.getElementById("itemDay").value),
+        time: document.getElementById("itemTime").value,
+        text,
+        note: document.getElementById("itemNote").value.trim()
+      };
+      if (editingItemId) {
+        const idx = plan.items.findIndex((x) => x.id === editingItemId);
+        if (idx >= 0) plan.items[idx] = { ...plan.items[idx], ...payload };
+      } else {
+        plan.items.push({ id: uid(), ...payload });
+      }
+      saveState();
+      closeModal("itemModal");
+      render();
+      showToast("保存しました");
+    };
+
+    document.getElementById("deleteItemBtn").onclick = () => {
+      const plan = currentPlan();
+      plan.items = plan.items.filter((x) => x.id !== editingItemId);
+      saveState();
+      closeModal("itemModal");
+      render();
+      showToast("削除しました");
+    };
+
+    document.getElementById("openSettingsBtn").onclick = () => {
+      const plan = currentPlan();
+      document.getElementById("cfgTitle").value = plan.title;
+      document.getElementById("cfgStart").value = plan.startDate;
+      document.getElementById("cfgDays").value = plan.days;
+      openModal("settingsModal");
+    };
+    document.getElementById("closeSettingsBtn").onclick = () => closeModal("settingsModal");
+
+    document.getElementById("saveSettingsBtn").onclick = () => {
+      const plan = currentPlan();
+      const days = Math.min(14, Math.max(1, Number(document.getElementById("cfgDays").value) || 1));
+      plan.title = document.getElementById("cfgTitle").value.trim() || "無題の計画";
+      plan.startDate = document.getElementById("cfgStart").value || "2026-12-26";
+      plan.days = days;
+      plan.items = plan.items.filter((it) => it.dayIndex < days);
+      saveState();
+      closeModal("settingsModal");
+      render();
+      showToast("設定を反映しました");
+    };
+
+    document.getElementById("resetPlanBtn").onclick = () => {
+      const plan = currentPlan();
+      plan.items = [];
+      saveState();
+      closeModal("settingsModal");
+      render();
+      showToast("予定を全消去しました");
+    };
+
+    function renderPlanList() {
+      const listEl = document.getElementById("planList");
+      listEl.innerHTML = state.plans.map((p) => {
+        const isActive = p.id === state.activePlanId;
+        const isConfirming = confirmDeletePlanId === p.id;
+        return `
+          <div class="plan-card ${isActive ? "active" : ""}">
+            <div style="flex:1;cursor:pointer;" data-switch="${p.id}">
+              <div style="font-weight:700;font-size:14px;">${esc(p.title)}</div>
+              <div style="font-size:11px;color:var(--muted);">${dayLabel(p.startDate, 0)} / ${p.days}日間 / ${p.items.length}件</div>
+            </div>
+            ${state.plans.length > 1 ? (
+              isConfirming
+                ? `<button class="icon-btn" style="color:var(--danger);" data-confirm-del="${p.id}" type="button">本当に削除</button>`
+                : `<button class="icon-btn" data-ask-del="${p.id}" type="button">削除</button>`
+            ) : ""}
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("[data-switch]").forEach((el) => {
+        el.onclick = () => {
+          state.activePlanId = el.dataset.switch;
+          confirmDeletePlanId = null;
+          activeTab = "all";
+          saveState();
+          closeModal("plansModal");
+          render();
+        };
+      });
+      listEl.querySelectorAll("[data-ask-del]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          confirmDeletePlanId = btn.dataset.askDel;
+          renderPlanList();
+        };
+      });
+      listEl.querySelectorAll("[data-confirm-del]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const targetId = btn.dataset.confirmDel;
+          state.plans = state.plans.filter((p) => p.id !== targetId);
+          if (state.activePlanId === targetId) state.activePlanId = state.plans[0].id;
+          confirmDeletePlanId = null;
+          saveState();
+          renderPlanList();
+          render();
+          showToast("計画を削除しました");
+        };
+      });
+    }
+
+    document.getElementById("openPlansBtn").onclick = () => {
+      confirmDeletePlanId = null;
+      document.getElementById("newPlanStart").value = currentPlan().startDate;
+      renderPlanList();
+      openModal("plansModal");
+    };
+    document.getElementById("closePlansBtn").onclick = () => closeModal("plansModal");
+
+    document.getElementById("createPlanBtn").onclick = () => {
+      const title = document.getElementById("newPlanTitle").value.trim() || "新しい計画";
+      const startDate = document.getElementById("newPlanStart").value || "2026-12-26";
+      const days = Math.min(14, Math.max(1, Number(document.getElementById("newPlanDays").value) || 3));
+      const p = { id: uid(), title, startDate, days, items: [] };
+      state.plans.unshift(p);
+      state.activePlanId = p.id;
+      document.getElementById("newPlanTitle").value = "";
+      activeTab = 0;
+      saveState();
+      closeModal("plansModal");
+      render();
+      showToast("計画を作成しました");
+    };
+
+    document.getElementById("copyBtn").onclick = async () => {
+      const plan = currentPlan();
+      const lines = [`【${plan.title}】`];
+      for (let i = 0; i < plan.days; i++) {
+        lines.push(`\n■ ${dayLabel(plan.startDate, i)}`);
+        const items = plan.items
+          .filter((it) => it.dayIndex === i)
+          .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
+        if (!items.length) {
+          lines.push("（予定なし）");
+        } else {
+          items.forEach((it) => {
+            lines.push(`${it.time || "未定"} ${it.text}${it.note ? `（${it.note}）` : ""}`);
+          });
+        }
+      }
+      const text = lines.join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("テキストをコピーしました");
+      } catch (_) {
+        showToast("コピーに失敗しました");
+      }
+    };
+
+    render();
+  </script>
+</body>
+</html>
