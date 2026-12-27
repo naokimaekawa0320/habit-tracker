@@ -15,6 +15,7 @@
       --accent-soft: #eef2ff;
       --accent-border: #c7d2fe;
       --danger: #dc2626;
+      --ok: #16a34a;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 8px 20px rgba(79, 70, 229, 0.25);
     }
@@ -42,7 +43,7 @@
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
-      padding: 12px 16px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -56,17 +57,44 @@
       border-radius: 10px;
       text-align: left;
       cursor: pointer;
+      min-width: 0;
     }
     .title-btn:hover { background: var(--bg); }
-    .title-main { font-size: 17px; font-weight: 800; display: block; letter-spacing: -0.01em; }
-    .title-sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
-    .actions { display: flex; gap: 6px; }
+    .title-main {
+      font-size: 16px;
+      font-weight: 800;
+      display: block;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .sync-dot.live { background: var(--ok); }
+    .sync-dot.err { background: var(--danger); }
+    .actions { display: flex; gap: 6px; flex-shrink: 0; }
     .icon-btn {
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--text);
       border-radius: 10px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -150,7 +178,6 @@
       border-color: #a5b4fc;
     }
 
-    /* Timeline with proportional duration & gaps */
     .timeline {
       position: relative;
       padding-left: 66px;
@@ -211,11 +238,7 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.3;
-    }
+    .card-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
     .card-range {
       font-size: 11px;
       font-weight: 600;
@@ -224,12 +247,7 @@
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
     }
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -249,7 +267,6 @@
       line-height: 1.45;
     }
 
-    /* Proportional gap / travel bar */
     .gap-block {
       position: relative;
       display: flex;
@@ -327,6 +344,7 @@
       font-family: inherit;
       background: #fff;
     }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row { display: flex; gap: 8px; margin-top: 16px; }
     .btn {
@@ -339,11 +357,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
     .plan-card {
       border: 1px solid var(--line);
@@ -380,9 +394,13 @@
     <header>
       <button class="title-btn" id="openPlansBtn" type="button">
         <span class="title-main" id="planTitle">計画</span>
-        <span class="title-sub" id="planMeta">タップして計画切替</span>
+        <span class="title-sub">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="planMeta">タップして計画切替</span>
+        </span>
       </button>
       <div class="actions">
+        <button class="icon-btn" id="openShareBtn" type="button">共有</button>
         <button class="icon-btn" id="openSettingsBtn" type="button">日程</button>
         <button class="icon-btn" id="copyBtn" type="button">コピー</button>
       </div>
@@ -430,6 +448,25 @@
     </div>
   </div>
 
+  <div class="backdrop" id="shareModal">
+    <div class="sheet">
+      <h2>2人共有（Firebase同期）</h2>
+      <p class="hint" id="firebaseStatus">Firestore の接続状態を確認中...</p>
+      <label for="shareRoom">共有ルームID（2人で同じ文字列を入力）</label>
+      <input id="shareRoom" type="text" placeholder="例：maekawa-2026" autocomplete="off" />
+      <div class="row">
+        <button class="btn" id="leaveRoomBtn" type="button">ローカルのみに戻す</button>
+        <button class="btn primary" id="connectRoomBtn" type="button">接続して同期</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="pushLocalToRoomBtn" type="button">今の端末の計画をルームへ送信</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="closeShareBtn" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <div class="backdrop" id="settingsModal">
     <div class="sheet">
       <h2>計画の設定</h2>
@@ -470,9 +507,10 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
+  <script type="module">
     const STORAGE_KEY = "timeline_planner_plans_v1";
     const LEGACY_KEY = "minimal_timeline_planner_v1";
+    const ROOM_KEY = "timeline_planner_room_v1";
     const ANY_DAY = -1;
     const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -531,7 +569,7 @@
       return { activePlanId: p1.id, plans: [p1, p2] };
     }
 
-    function loadState() {
+    function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -554,12 +592,17 @@
       return seedState();
     }
 
-    let state = loadState();
-    let activeTab = "all"; // "all" or 0,1,2...
+    let state = loadLocalState();
+    let activeTab = "all";
     let editingItemId = null;
     let confirmDeletePlanId = null;
+    let roomId = localStorage.getItem(ROOM_KEY) || "";
+    let db = null;
+    let firestoreApi = null;
+    let unsubscribeRoom = null;
+    let applyingRemote = false;
 
-    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const saveLocal = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     const currentPlan = () => state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
 
     function showToast(msg) {
@@ -568,6 +611,84 @@
       el.classList.add("show");
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById("syncDot");
+      dot.classList.remove("live", "err");
+      if (mode === "live") dot.classList.add("live");
+      if (mode === "err") dot.classList.add("err");
+      const statusEl = document.getElementById("firebaseStatus");
+      if (statusEl && text) statusEl.textContent = text;
+    }
+
+    async function initFirebase() {
+      try {
+        const mod = await import("../firebase-config.js");
+        const cfg = mod.firebaseConfig || mod.default;
+        if (!cfg || !cfg.projectId) {
+          setSyncStatus("err", "firebase-config.js に projectId が見つかりません（ローカル保存で動作中）。");
+          return;
+        }
+        const [{ initializeApp }, fs] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+        ]);
+        const app = initializeApp(cfg);
+        db = fs.getFirestore(app);
+        firestoreApi = fs;
+        setSyncStatus(roomId ? "live" : "", roomId
+          ? `Firestore接続済み（ルーム: ${roomId}）`
+          : "Firestore接続済み。ルームIDを入力すると2人で同期できます。");
+        if (roomId) subscribeRoom(roomId);
+      } catch (e) {
+        setSyncStatus("err", "Firebase未接続（ローカル保存で動作中）。");
+      }
+    }
+
+    function subscribeRoom(targetRoom) {
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+      if (!db || !firestoreApi || !targetRoom) return;
+      const ref = firestoreApi.doc(db, "timeline_planner_rooms", targetRoom);
+      unsubscribeRoom = firestoreApi.onSnapshot(ref, (snap) => {
+        if (!snap.exists()) {
+          setSyncStatus("live", `ルーム「${targetRoom}」待機中（保存すると作成されます）`);
+          return;
+        }
+        const data = snap.data();
+        if (Array.isArray(data.plans) && data.plans.length) {
+          applyingRemote = true;
+          state = {
+            activePlanId: data.activePlanId || data.plans[0].id,
+            plans: data.plans
+          };
+          saveLocal();
+          render();
+          applyingRemote = false;
+        }
+        setSyncStatus("live", `Firestore同期中（ルーム: ${targetRoom}）`);
+      }, () => {
+        setSyncStatus("err", `ルーム「${targetRoom}」の読み取りに失敗しました。`);
+      });
+    }
+
+    async function persistState() {
+      saveLocal();
+      if (applyingRemote || !db || !firestoreApi || !roomId) return;
+      try {
+        const ref = firestoreApi.doc(db, "timeline_planner_rooms", roomId);
+        await firestoreApi.setDoc(ref, {
+          activePlanId: state.activePlanId,
+          plans: state.plans,
+          updatedAt: Date.now()
+        }, { merge: true });
+        setSyncStatus("live", `Firestore同期中（ルーム: ${roomId}）`);
+      } catch (_) {
+        setSyncStatus("err", "Firestoreへの保存に失敗しました（ローカルには保存済み）。");
+      }
     }
 
     function dayLabel(startDate, dayIndex) {
@@ -582,8 +703,9 @@
       if (activeTab !== "all" && activeTab >= plan.days) activeTab = 0;
 
       document.getElementById("planTitle").textContent = plan.title;
+      const roomSuffix = roomId ? `・共有:${roomId}` : "・ローカル";
       document.getElementById("planMeta").textContent =
-        `${dayLabel(plan.startDate, 0)} 〜 ${dayLabel(plan.startDate, plan.days - 1)}・${plan.days}日間`;
+        `${dayLabel(plan.startDate, 0)} 〜 ${dayLabel(plan.startDate, plan.days - 1)}${roomSuffix}`;
 
       const tabsEl = document.getElementById("tabs");
       const tabButtons = [
@@ -734,41 +856,74 @@
     document.getElementById("addBtn").onclick = () => openItemModal(null);
     document.getElementById("closeItemBtn").onclick = () => closeModal("itemModal");
 
-    document.getElementById("saveItemBtn").onclick = () => {
+    document.getElementById("saveItemBtn").onclick = async () => {
       const plan = currentPlan();
       const text = document.getElementById("itemText").value.trim();
       if (!text) return showToast("内容を入力してください");
       const dayIndex = Number(document.getElementById("itemDay").value);
       const time = dayIndex === ANY_DAY ? "" : document.getElementById("itemTime").value;
       const duration = (dayIndex === ANY_DAY || !time) ? "" : document.getElementById("itemDuration").value;
-      const payload = {
-        dayIndex,
-        time,
-        duration,
-        text,
-        note: document.getElementById("itemNote").value.trim()
-      };
+      const payload = { dayIndex, time, duration, text, note: document.getElementById("itemNote").value.trim() };
       if (editingItemId) {
         const idx = plan.items.findIndex((x) => x.id === editingItemId);
         if (idx >= 0) plan.items[idx] = { ...plan.items[idx], ...payload };
       } else {
         plan.items.push({ id: uid(), ...payload });
       }
-      saveState();
+      await persistState();
       closeModal("itemModal");
       render();
       showToast("保存しました");
     };
 
-    document.getElementById("deleteItemBtn").onclick = () => {
+    document.getElementById("deleteItemBtn").onclick = async () => {
       const plan = currentPlan();
       plan.items = plan.items.filter((x) => x.id !== editingItemId);
-      saveState();
+      await persistState();
       closeModal("itemModal");
       render();
       showToast("削除しました");
     };
 
+    // Share modal
+    document.getElementById("openShareBtn").onclick = () => {
+      document.getElementById("shareRoom").value = roomId;
+      openModal("shareModal");
+    };
+    document.getElementById("closeShareBtn").onclick = () => closeModal("shareModal");
+
+    document.getElementById("connectRoomBtn").onclick = async () => {
+      const nextRoom = document.getElementById("shareRoom").value.trim();
+      if (!nextRoom) return showToast("ルームIDを入力してください");
+      roomId = nextRoom;
+      localStorage.setItem(ROOM_KEY, roomId);
+      subscribeRoom(roomId);
+      await persistState();
+      render();
+      showToast(`ルーム「${roomId}」に接続しました`);
+    };
+
+    document.getElementById("pushLocalToRoomBtn").onclick = async () => {
+      const nextRoom = document.getElementById("shareRoom").value.trim() || roomId;
+      if (!nextRoom) return showToast("先にルームIDを入力してください");
+      roomId = nextRoom;
+      localStorage.setItem(ROOM_KEY, roomId);
+      subscribeRoom(roomId);
+      await persistState();
+      showToast("今の計画をルームへ送信しました");
+    };
+
+    document.getElementById("leaveRoomBtn").onclick = () => {
+      if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+      roomId = "";
+      localStorage.removeItem(ROOM_KEY);
+      document.getElementById("shareRoom").value = "";
+      setSyncStatus("", "ローカル保存に戻しました。");
+      render();
+      showToast("ローカル保存に戻しました");
+    };
+
+    // Settings
     document.getElementById("openSettingsBtn").onclick = () => {
       const plan = currentPlan();
       document.getElementById("cfgTitle").value = plan.title;
@@ -778,28 +933,29 @@
     };
     document.getElementById("closeSettingsBtn").onclick = () => closeModal("settingsModal");
 
-    document.getElementById("saveSettingsBtn").onclick = () => {
+    document.getElementById("saveSettingsBtn").onclick = async () => {
       const plan = currentPlan();
       const days = Math.min(14, Math.max(1, Number(document.getElementById("cfgDays").value) || 1));
       plan.title = document.getElementById("cfgTitle").value.trim() || "無題の計画";
       plan.startDate = document.getElementById("cfgStart").value || "2026-12-26";
       plan.days = days;
       plan.items = plan.items.filter((it) => it.dayIndex === ANY_DAY || it.dayIndex < days);
-      saveState();
+      await persistState();
       closeModal("settingsModal");
       render();
       showToast("設定を反映しました");
     };
 
-    document.getElementById("resetPlanBtn").onclick = () => {
+    document.getElementById("resetPlanBtn").onclick = async () => {
       const plan = currentPlan();
       plan.items = [];
-      saveState();
+      await persistState();
       closeModal("settingsModal");
       render();
       showToast("予定を全消去しました");
     };
 
+    // Plans
     function renderPlanList() {
       const listEl = document.getElementById("planList");
       listEl.innerHTML = state.plans.map((p) => {
@@ -821,11 +977,11 @@
       }).join("");
 
       listEl.querySelectorAll("[data-switch]").forEach((el) => {
-        el.onclick = () => {
+        el.onclick = async () => {
           state.activePlanId = el.dataset.switch;
           confirmDeletePlanId = null;
           activeTab = "all";
-          saveState();
+          await persistState();
           closeModal("plansModal");
           render();
         };
@@ -838,13 +994,13 @@
         };
       });
       listEl.querySelectorAll("[data-confirm-del]").forEach((btn) => {
-        btn.onclick = (e) => {
+        btn.onclick = async (e) => {
           e.stopPropagation();
           const targetId = btn.dataset.confirmDel;
           state.plans = state.plans.filter((p) => p.id !== targetId);
           if (state.activePlanId === targetId) state.activePlanId = state.plans[0].id;
           confirmDeletePlanId = null;
-          saveState();
+          await persistState();
           renderPlanList();
           render();
           showToast("計画を削除しました");
@@ -860,7 +1016,7 @@
     };
     document.getElementById("closePlansBtn").onclick = () => closeModal("plansModal");
 
-    document.getElementById("createPlanBtn").onclick = () => {
+    document.getElementById("createPlanBtn").onclick = async () => {
       const title = document.getElementById("newPlanTitle").value.trim() || "新しい計画";
       const startDate = document.getElementById("newPlanStart").value || "2026-12-26";
       const days = Math.min(14, Math.max(1, Number(document.getElementById("newPlanDays").value) || 3));
@@ -869,7 +1025,7 @@
       state.activePlanId = p.id;
       document.getElementById("newPlanTitle").value = "";
       activeTab = "all";
-      saveState();
+      await persistState();
       closeModal("plansModal");
       render();
       showToast("計画を作成しました");
@@ -881,9 +1037,7 @@
       const anyday = plan.items.filter((it) => it.dayIndex === ANY_DAY);
       if (anyday.length) {
         lines.push(`\n■ 日程未定（いつでも）`);
-        anyday.forEach((it) => {
-          lines.push(`・${it.text}${it.note ? `（${it.note}）` : ""}`);
-        });
+        anyday.forEach((it) => lines.push(`・${it.text}${it.note ? `（${it.note}）` : ""}`));
       }
       for (let i = 0; i < plan.days; i++) {
         lines.push(`\n■ ${dayLabel(plan.startDate, i)}`);
@@ -899,9 +1053,8 @@
           });
         }
       }
-      const text = lines.join("\n");
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(lines.join("\n"));
         showToast("テキストをコピーしました");
       } catch (_) {
         showToast("コピーに失敗しました");
@@ -909,6 +1062,7 @@
     };
 
     render();
+    initFirebase();
   </script>
 </body>
 </html>
