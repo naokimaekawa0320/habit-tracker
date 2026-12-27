@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#16a34a" />
   <title>Timeline Planner</title>
   <style>
     :root {
@@ -11,17 +12,17 @@
       --text: #0f172a;
       --muted: #64748b;
       --line: #e2e8f0;
-      --accent: #4f46e5;
-      --accent-soft: #eef2ff;
-      --accent-border: #c7d2fe;
-      --naoki: #0d9488;
-      --naoki-soft: #ccfbf1;
+      --both: #16a34a;
+      --both-soft: #dcfce7;
+      --both-border: #86efac;
+      --naoki: #2563eb;
+      --naoki-soft: #dbeafe;
       --chiharu: #db2777;
       --chiharu-soft: #fce7f3;
       --danger: #dc2626;
       --ok: #16a34a;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 8px 20px rgba(79, 70, 229, 0.25);
+      --shadow-md: 0 8px 20px rgba(22, 163, 74, 0.25);
     }
     * { box-sizing: border-box; }
     body {
@@ -44,7 +45,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
       padding: 12px 14px;
@@ -102,13 +103,11 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .icon-btn:hover { background: var(--bg); }
-
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 10px 16px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--line);
       background: var(--surface);
       scrollbar-width: none;
@@ -126,18 +125,17 @@
       cursor: pointer;
     }
     .tab.active {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--both);
+      border-color: var(--both);
       color: #fff;
-      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
     }
-
     .toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border-bottom: 1px solid var(--line);
       background: #fcfcfd;
       flex-wrap: wrap;
@@ -154,6 +152,9 @@
       cursor: pointer;
     }
     .chip-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .chip-btn[data-owner="both"].active { background: var(--both); border-color: var(--both); color: #fff; }
+    .chip-btn[data-owner="naoki"].active { background: var(--naoki); border-color: var(--naoki); color: #fff; }
+    .chip-btn[data-owner="chiharu"].active { background: var(--chiharu); border-color: var(--chiharu); color: #fff; }
     .view-toggle {
       display: inline-flex;
       border: 1px solid var(--line);
@@ -170,37 +171,31 @@
       color: var(--muted);
       cursor: pointer;
     }
-    .view-btn.active {
-      background: #fff;
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-    }
+    .view-btn.active { background: #fff; color: var(--text); }
 
-    main { flex: 1; padding: 16px 16px 104px; }
+    main { flex: 1; padding: 14px 14px 104px; }
     .day-heading {
       position: sticky;
       top: 63px;
       z-index: 10;
-      background: rgba(248, 250, 252, 0.94);
-      backdrop-filter: blur(6px);
+      background: rgba(248, 250, 252, 0.95);
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 7px 12px;
       font-size: 13px;
       font-weight: 700;
-      margin: 22px 0 12px;
+      margin: 20px 0 12px;
     }
     .day-heading:first-child { margin-top: 0; }
-
     .undecided {
       background: #fefce8;
       border: 1px solid #fef08a;
       border-radius: 14px;
       padding: 12px 14px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       box-shadow: var(--shadow-sm);
     }
-    .undecided.anyday { background: var(--accent-soft); border-color: var(--accent-border); }
+    .undecided.anyday { background: var(--both-soft); border-color: var(--both-border); }
     .undecided-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
     .undecided-sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
     .undecided-chip {
@@ -217,8 +212,7 @@
       margin: 3px 6px 3px 0;
       cursor: pointer;
     }
-    .undecided.anyday .undecided-chip { border-color: #a5b4fc; }
-
+    .undecided.anyday .undecided-chip { border-color: var(--both-border); }
     .owner-tag {
       font-size: 10px;
       font-weight: 700;
@@ -226,49 +220,56 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-    .owner-both { background: var(--accent-soft); color: var(--accent); }
+    .owner-both { background: var(--both-soft); color: var(--both); }
     .owner-naoki { background: var(--naoki-soft); color: var(--naoki); }
     .owner-chiharu { background: var(--chiharu-soft); color: var(--chiharu); }
 
-    /* Timeline mode */
-    .timeline { position: relative; padding-left: 62px; }
+    /* Fixed alignment for mobile & desktop */
+    .timeline {
+      position: relative;
+      padding-left: 72px;
+    }
     .timeline::before {
       content: "";
       position: absolute;
-      left: 50px;
-      top: 12px;
-      bottom: 12px;
+      left: 55px;
+      top: 16px;
+      bottom: 16px;
       width: 2px;
       background: var(--line);
     }
-    .tl-row { position: relative; margin-bottom: 8px; }
+    .tl-row {
+      position: relative;
+      margin-bottom: 10px;
+    }
     .tl-dot {
       position: absolute;
-      left: -16px;
-      top: 16px;
+      left: -21px;
+      top: 17px;
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 4px var(--accent-soft);
+      background: var(--both);
+      box-shadow: 0 0 0 3px var(--both-soft);
       z-index: 2;
     }
     .tl-time {
       position: absolute;
-      left: -62px;
-      top: 11px;
-      width: 44px;
+      left: -72px;
+      top: 13px;
+      width: 46px;
       font-size: 12px;
       font-weight: 700;
       color: var(--muted);
       text-align: right;
       font-variant-numeric: tabular-nums;
+      line-height: 1.2;
     }
     .overlap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .card {
       position: relative;
       border: 1px solid var(--line);
-      border-left: 4px solid var(--accent);
+      border-left: 4px solid var(--both);
       border-radius: 14px;
       padding: 11px 13px;
       background: var(--surface);
@@ -285,7 +286,7 @@
       color: var(--muted);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .badge {
@@ -297,36 +298,34 @@
       color: #334155;
     }
     .card-note { font-size: 12px; color: var(--muted); margin-top: 6px; white-space: pre-wrap; line-height: 1.4; }
-
     .gap-block {
       position: relative;
       display: flex;
       align-items: center;
-      margin: 4px 0 8px;
-      padding-left: 4px;
+      margin: 4px 0 10px;
+      padding-left: 0;
     }
     .gap-bar {
-      width: 22px;
+      width: 18px;
       align-self: stretch;
       border-radius: 999px;
-      background: linear-gradient(180deg, #e0e7ff 0%, #eef2ff 50%, #e0e7ff 100%);
-      border: 1px solid #c7d2fe;
+      background: linear-gradient(180deg, #bbf7d0 0%, #dcfce7 50%, #bbf7d0 100%);
+      border: 1px solid var(--both-border);
       flex-shrink: 0;
     }
     .gap-pill {
       margin-left: 10px;
       display: inline-flex;
       align-items: center;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
+      background: var(--both-soft);
+      border: 1px solid var(--both-border);
+      color: var(--both);
       font-size: 11px;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
     }
 
-    /* Compact List mode */
     .list-box {
       border: 1px solid var(--line);
       border-radius: 14px;
@@ -340,21 +339,13 @@
       gap: 10px;
       padding: 10px 12px;
       border-bottom: 1px solid var(--line);
-      border-left: 4px solid var(--accent);
+      border-left: 4px solid var(--both);
       cursor: pointer;
     }
     .list-row:last-child { border-bottom: 0; }
     .list-row.owner-naoki { border-left-color: var(--naoki); }
     .list-row.owner-chiharu { border-left-color: var(--chiharu); }
-    .list-time {
-      width: 50px;
-      flex-shrink: 0;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      padding-top: 1px;
-    }
+    .list-time { width: 50px; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
     .list-body { flex: 1; min-width: 0; }
     .list-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .list-title { font-size: 14px; font-weight: 700; }
@@ -369,7 +360,7 @@
       height: 56px;
       border-radius: 50%;
       border: 0;
-      background: var(--accent);
+      background: var(--both);
       color: #fff;
       font-size: 28px;
       box-shadow: var(--shadow-md);
@@ -418,7 +409,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary { background: var(--both); border-color: var(--both); color: #fff; }
     .btn.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
     .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
     .plan-card {
@@ -431,7 +422,7 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .plan-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .plan-card.active { border-color: var(--both); background: var(--both-soft); }
     .toast {
       position: fixed;
       left: 50%;
@@ -473,7 +464,7 @@
         <button class="chip-btn active" data-owner="all" type="button">すべて</button>
         <button class="chip-btn" data-owner="both" type="button">ふたり</button>
         <button class="chip-btn" data-owner="naoki" type="button">なおき</button>
-        <button class="chip-btn" data-owner="chiharu" type="button">千晴</button>
+        <button class="chip-btn" data-owner="chiharu" type="button">ちはる</button>
       </div>
       <div class="view-toggle" role="group" aria-label="表示モード">
         <button class="view-btn active" data-view="timeline" type="button">タイムライン</button>
@@ -495,7 +486,7 @@
           <select id="itemOwner">
             <option value="both">ふたり</option>
             <option value="naoki">なおき</option>
-            <option value="chiharu">千晴</option>
+            <option value="chiharu">ちはる</option>
           </select>
         </div>
         <div>
@@ -594,7 +585,7 @@
     const VIEW_KEY = "timeline_planner_view_v1";
     const ANY_DAY = -1;
     const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
-    const OWNER_LABEL = { both: "ふたり", naoki: "なおき", chiharu: "千晴" };
+    const OWNER_LABEL = { both: "ふたり", naoki: "なおき", chiharu: "ちはる" };
 
     const uid = () => "id_" + Math.random().toString(36).slice(2, 9);
     const esc = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
